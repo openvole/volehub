@@ -1,5 +1,5 @@
 ---
-name: skill-web-summary
+name: web-summary
 description: "Browse a website and provide a concise summary of its content"
 requiredTools:
   - browser_navigate

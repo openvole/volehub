@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-03-30T17:43:29.361Z",
+  "updatedAt": "2026-03-30T17:45:01.516Z",
   "skills": [
     {
-      "name": "skill-web-summary",
+      "name": "web-summary",
       "version": "1.0.0",
       "description": "Browse a website and provide a concise summary of its content",
       "publisher": "openvole",
@@ -15,7 +15,7 @@
         "browser_navigate",
         "browser_content"
       ],
-      "contentHash": "a8416897e225d35ad8f1c48bbfad5d69b3013cc6c8287e7b223f414f918c8a0b",
+      "contentHash": "22ebce5e7b00c99cd078f120be48cdc67ca99733a3521457560e53e700423eaa",
       "publishedAt": "2026-03-30T17:43:29.362Z"
     }
   ]
