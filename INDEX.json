@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-07-06T07:10:53.099Z",
+  "updatedAt": "2026-07-11T19:44:46.000Z",
   "skills": [
     {
       "name": "web-summary",
@@ -21,7 +21,7 @@
     {
       "name": "resolve-autocut",
       "version": "0.1.0",
-      "description": "Auto-edit gaming footage with DaVinci Resolve — cut silence, build a cut timeline, add captions, punch-ins, Shorts, thumbnails, loudness, and QC",
+      "description": "Auto-edit gaming footage with DaVinci Resolve \u2014 cut silence, build a cut timeline, add captions, punch-ins, Shorts, thumbnails, loudness, and QC",
       "publisher": "openvole",
       "tags": [
         "video",
@@ -87,6 +87,30 @@
         {
           "path": "SKILL.md",
           "sha256": "4af2053aa90df7cda5d1c42acfb1824ddf0f1a70a1be215c69494030f9946ab0"
+        }
+      ]
+    },
+    {
+      "name": "vole-orchestrate",
+      "version": "1.1.0",
+      "description": "Supervise the sibling agents under the same vole serve: delegate tasks, define their identities, configure them, and manage their lifecycle",
+      "publisher": "openvole",
+      "tags": [
+        "orchestration",
+        "agents",
+        "supervisor",
+        "delegation"
+      ],
+      "requiredTools": [
+        "agent_list",
+        "agent_submit"
+      ],
+      "contentHash": "4af75c18e106b6c004f2e524214a94373ccede704dc5c629cf9af81b0c78e0e9",
+      "publishedAt": "2026-07-11T19:44:46.000Z",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "4af75c18e106b6c004f2e524214a94373ccede704dc5c629cf9af81b0c78e0e9"
         }
       ]
     }
