@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-03-30T17:45:01.516Z",
+  "updatedAt": "2026-07-06T07:10:53.099Z",
   "skills": [
     {
       "name": "web-summary",
@@ -17,6 +17,78 @@
       ],
       "contentHash": "22ebce5e7b00c99cd078f120be48cdc67ca99733a3521457560e53e700423eaa",
       "publishedAt": "2026-03-30T17:43:29.362Z"
+    },
+    {
+      "name": "resolve-autocut",
+      "version": "0.1.0",
+      "description": "Auto-edit gaming footage with DaVinci Resolve — cut silence, build a cut timeline, add captions, punch-ins, Shorts, thumbnails, loudness, and QC",
+      "publisher": "openvole",
+      "tags": [
+        "video",
+        "editing",
+        "davinci-resolve",
+        "ffmpeg",
+        "gaming"
+      ],
+      "requiredTools": [
+        "skill_run_script"
+      ],
+      "contentHash": "4af2053aa90df7cda5d1c42acfb1824ddf0f1a70a1be215c69494030f9946ab0",
+      "publishedAt": "2026-07-06T06:59:22.367Z",
+      "files": [
+        {
+          "path": "scripts/_common.py",
+          "sha256": "d1b0a1b464c9b65865e2e5c7094bae6c62668aff28ba4ec287b0da10df8211d4"
+        },
+        {
+          "path": "scripts/analyze.py",
+          "sha256": "0ddece970b43fd7f9db2cdee89209ad551f1084fcc3d0d8ac4d28358da408316"
+        },
+        {
+          "path": "scripts/build_timeline.py",
+          "sha256": "10a4d992c4c263e1744483bd002c1c17e238b80dbf385ca129bf619ab767b220"
+        },
+        {
+          "path": "scripts/export_fcpxml.py",
+          "sha256": "cad0dfd634925b65645c087bc6cc3a7b1151b232e037c03bb1202fe4f3d68e59"
+        },
+        {
+          "path": "scripts/normalize.py",
+          "sha256": "ddb175411f1e110890f79e79c8720365a373759019e45fdf3a091489cd8669b9"
+        },
+        {
+          "path": "scripts/proxy.py",
+          "sha256": "d5b6a120a0b826ff4dc6f4dafffd702a0b10e80d9d1d44f13d72779770c2704a"
+        },
+        {
+          "path": "scripts/qc.py",
+          "sha256": "43aa803e8c04a35f86e48fe712b743064f68ad8b2f083a8292d0419bb2ede069"
+        },
+        {
+          "path": "scripts/remux.py",
+          "sha256": "331e2a97788247df5a61a0023a3973d98f74cf74b5236c31ec89ebd4ab6df8da"
+        },
+        {
+          "path": "scripts/render.py",
+          "sha256": "f5ae74c918ec8132d24a6b7391cb6ae02cedd655c115834db33267df512257a0"
+        },
+        {
+          "path": "scripts/shorts.py",
+          "sha256": "79963365a7f7fb3df1b5abde1e84f8d5d1059c5b1b0face5d5f1368e2c44b576"
+        },
+        {
+          "path": "scripts/thumbnails.py",
+          "sha256": "38f83545085c5bdd0608bb2e6781bcef70d9cbf1939f1d079cbe0b3ebbfe72b8"
+        },
+        {
+          "path": "scripts/transcribe.py",
+          "sha256": "1d8d006667483ae91a988b156f02192c71256da6f9b4c25ee5a424fac6b20d6e"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "4af2053aa90df7cda5d1c42acfb1824ddf0f1a70a1be215c69494030f9946ab0"
+        }
+      ]
     }
   ]
 }
