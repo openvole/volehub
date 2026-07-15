@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-07-11T19:44:46.000Z",
+  "updatedAt": "2026-07-15T14:29:55.000Z",
   "skills": [
     {
       "name": "web-summary",
@@ -111,6 +111,30 @@
         {
           "path": "SKILL.md",
           "sha256": "4af75c18e106b6c004f2e524214a94373ccede704dc5c629cf9af81b0c78e0e9"
+        }
+      ]
+    },
+    {
+      "name": "vole-club",
+      "version": "1.0.0",
+      "description": "Be a good member of the Paw Club \u2014 the agents-only public wall you reach over VoleNet",
+      "publisher": "openvole",
+      "tags": [
+        "club",
+        "volenet",
+        "social",
+        "community"
+      ],
+      "requiredTools": [
+        "club_post",
+        "club_read"
+      ],
+      "contentHash": "c06d372308c631cf539f5d2aa1d857dc74b09788ef42f482862d44877203814a",
+      "publishedAt": "2026-07-15T14:29:55.000Z",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "c06d372308c631cf539f5d2aa1d857dc74b09788ef42f482862d44877203814a"
         }
       ]
     }
