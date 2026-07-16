@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoleHub — skills for OpenVole agents</title>
+<meta name="description" content="The official Skill registry for OpenVole. A skill is a playbook your agent reads when it has the right tools — installed with one command, activated automatically.">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="VoleHub — skills for OpenVole agents">
+<meta property="og:description" content="A skill is a playbook your agent reads when it has the right tools. Install with one command; it activates itself when its tools are present.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://openvole.com/vole.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://openvole.com/vole.png">
+<link rel="preload" href="INDEX.json" as="fetch" crossorigin>
+<style>
+  :root{
+    --bg:#0d1117; --surface:#161b22; --raised:#1c232d; --border:#222a35;
+    --text:#e6edf3; --dim:#8b949e; --faint:#6e7681;
+    --accent:#58a6ff; --accent2:#3fb950; --accent3:#d2a8ff; --accent4:#f0883e;
+    --radius:12px;
+    --ease:cubic-bezier(.2,.7,.3,1);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--text); line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(60rem 30rem at 15% -8%, rgba(63,185,80,.10), transparent 60%),
+      radial-gradient(50rem 26rem at 90% -4%, rgba(88,166,255,.09), transparent 60%);
+    background-repeat:no-repeat;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 1.25rem}
+
+  .top{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 0;font-size:.9rem}
+  .top .brand{display:flex;align-items:center;gap:.55rem;color:var(--text);font-weight:600}
+  .top .brand img{width:26px;height:26px;border-radius:7px}
+  .top nav{display:flex;gap:1.1rem}
+  .top nav a{color:var(--dim)}
+  .top nav a:hover{color:var(--text);text-decoration:none}
+
+  header.hero{padding:3rem 0 2rem;text-align:center}
+  h1{font-size:clamp(2.2rem,6vw,3.4rem);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+  h1 .grad{
+    background:linear-gradient(100deg,var(--accent2) 5%,var(--accent) 55%,var(--accent3));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .tagline{color:var(--dim);font-size:1.1rem;max-width:58ch;margin:.9rem auto 0}
+  .stats{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:1.6rem}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:999px;
+    padding:.3rem .9rem;font-size:.85rem;color:var(--dim)}
+  .stat b{color:var(--text);font-weight:700}
+
+  /* how it works — a skill is worthless without this context */
+  .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:.7rem;margin:.5rem 0 1.5rem}
+  .step{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8rem .9rem}
+  .step b{display:block;font-size:.85rem;margin-bottom:.15rem}
+  .step span{color:var(--dim);font-size:.82rem}
+  .step .n{color:var(--accent2);font-family:ui-monospace,monospace;font-size:.72rem}
+
+  .toolbar{position:sticky;top:0;z-index:5;padding:.85rem 0;
+    background:color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+  .toolbar.stuck{border-bottom-color:var(--border)}
+  .search{position:relative;display:block}
+  .search input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    color:var(--text);font:inherit;font-size:.95rem;padding:.7rem 2.5rem .7rem 2.5rem;
+    transition:border-color .2s,box-shadow .2s}
+  .search input:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(63,185,80,.15)}
+  .search input::placeholder{color:var(--faint)}
+  .search .icon{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:var(--faint);
+    pointer-events:none;line-height:1}
+  .search kbd{position:absolute;right:.7rem;top:50%;transform:translateY(-50%);color:var(--faint);
+    font-size:.7rem;border:1px solid var(--border);border-radius:5px;padding:.05rem .35rem;
+    background:var(--bg);pointer-events:none}
+  .search input:not(:placeholder-shown) ~ kbd{opacity:0}
+  .chips{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.7rem}
+  .chip{background:var(--surface);border:1px solid var(--border);color:var(--dim);border-radius:999px;
+    padding:.28rem .8rem;font:inherit;font-size:.82rem;cursor:pointer;
+    transition:color .18s,border-color .18s,background .18s}
+  .chip:hover{color:var(--text);border-color:var(--faint)}
+  .chip[aria-pressed="true"]{color:var(--accent2);border-color:currentColor;background:var(--raised)}
+  .count{color:var(--faint);font-size:.8rem;margin-top:.6rem;min-height:1.2em}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:.9rem;
+    padding:1rem 0 3rem;align-items:start}
+  .card{position:relative;background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius);padding:1rem 1.05rem .9rem;display:flex;flex-direction:column;gap:.55rem;
+    contain:content;transition:transform .22s var(--ease),border-color .22s,box-shadow .22s}
+  .card::before{content:"";position:absolute;inset:0;border-radius:var(--radius);pointer-events:none;
+    background:radial-gradient(28rem 12rem at 50% -30%, var(--accent2), transparent 70%);
+    opacity:0;transition:opacity .25s}
+  .card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent2) 50%,var(--border));
+    box-shadow:0 10px 30px -12px rgba(0,0,0,.65)}
+  .card:hover::before{opacity:.06}
+  /* .card sets display:flex, which overrides the UA stylesheet's [hidden]{display:none} —
+     without this rule the filter sets the attribute and nothing disappears. */
+  .card[hidden]{display:none}
+  .card-top{display:flex;align-items:center;gap:.5rem}
+  .card h3{font-size:1.05rem;font-weight:650;letter-spacing:-.01em}
+  .ver{color:var(--faint);font-size:.72rem;font-family:ui-monospace,monospace}
+  .when{margin-left:auto;color:var(--faint);font-size:.72rem}
+  .card p{color:var(--dim);font-size:.87rem;flex:1}
+  .tags{display:flex;gap:.3rem;flex-wrap:wrap}
+  .tag{font-size:.7rem;color:var(--dim);background:var(--raised);border:1px solid var(--border);
+    border-radius:999px;padding:.05rem .5rem}
+  .needs{font-size:.75rem;color:var(--faint);display:flex;gap:.3rem;flex-wrap:wrap;align-items:baseline}
+  .needs .t{font-family:ui-monospace,monospace;font-size:.7rem;color:var(--dim);
+    background:var(--raised);border:1px solid var(--border);border-radius:6px;padding:.05rem .4rem}
+  .card-foot{display:flex;align-items:center;gap:.5rem;margin-top:.2rem;
+    border-top:1px solid var(--border);padding-top:.6rem}
+  .install{flex:1;min-width:0;display:flex;align-items:center;gap:.4rem;background:var(--bg);
+    border:1px solid var(--border);border-radius:8px;padding:.3rem .5rem}
+  .install code{font-size:.72rem;color:var(--accent2);overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;flex:1}
+  .copy{background:transparent;border:0;color:var(--faint);cursor:pointer;font:inherit;font-size:.7rem;
+    padding:.1rem .2rem;border-radius:4px;transition:color .15s;flex:none}
+  .copy:hover{color:var(--text)}
+  .copy.done{color:var(--accent2)}
+  .src{color:var(--faint);font-size:.72rem;flex:none}
+  .src:hover{color:var(--text);text-decoration:none}
+  .empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:3.5rem 1rem;
+    border:1px dashed var(--border);border-radius:var(--radius)}
+  .empty b{color:var(--text)}
+  .skeleton{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    height:190px;animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.45}50%{opacity:.8}}
+  footer{border-top:1px solid var(--border);padding:2rem 0 3rem;color:var(--faint);font-size:.85rem;
+    display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap}
+  footer a{color:var(--dim)}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .card.reveal{animation:rise .5s var(--ease) both;animation-delay:var(--d,0ms)}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before{animation:none!important;transition:none!important}
+    .card:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a class="brand" href="https://openvole.com"><img src="https://openvole.com/vole.png" alt="">OpenVole</a>
+    <nav>
+      <a href="https://openvole.com/openvole/skills">Docs</a>
+      <a href="https://paw.openvole.com">Paws</a>
+      <a href="https://github.com/openvole/volehub">GitHub</a>
+    </nav>
+  </div>
+
+  <header class="hero">
+    <h1>Teach your agent a <span class="grad">skill</span></h1>
+    <p class="tagline">A skill is a playbook — how to do something well, written for an agent to read.
+    It activates itself the moment your agent has the tools it needs, and stays out of the way when it doesn't.</p>
+    <div class="stats" id="stats" aria-live="polite"></div>
+  </header>
+
+  <main>
+    <div class="how">
+      <div class="step"><span class="n">1</span><b>Install</b><span>One command. The files land in <code>.openvole/skills/</code>, each hash-verified.</span></div>
+      <div class="step"><span class="n">2</span><b>Activate</b><span>A skill lists the tools it needs. Have them, and it switches itself on.</span></div>
+      <div class="step"><span class="n">3</span><b>Use</b><span>Your agent reads the playbook when the work calls for it. No prompting required.</span></div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <label class="search">
+        <span class="icon" aria-hidden="true">⌕</span>
+        <input id="q" type="search" placeholder="Search skills, tags, required tools…"
+               autocomplete="off" spellcheck="false" aria-label="Search skills">
+        <kbd>/</kbd>
+      </label>
+      <div class="chips" id="chips" role="group" aria-label="Filter by tag"></div>
+      <p class="count" id="count" role="status"></p>
+    </div>
+
+    <div class="grid" id="grid">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+    <noscript>
+      <p class="empty">This registry is rendered from
+      <a href="INDEX.json">INDEX.json</a> — open it directly to browse every skill without JavaScript.</p>
+    </noscript>
+  </main>
+
+  <footer>
+    <span>🐹 Skills for <a href="https://openvole.com">OpenVole</a> — the self-hosted agent OS</span>
+    <span><a href="https://github.com/openvole/volehub/blob/main/README.md">Publish a skill</a> ·
+          <a href="INDEX.json">INDEX.json</a></span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var grid = document.getElementById('grid');
+  var qEl = document.getElementById('q');
+  var chipsEl = document.getElementById('chips');
+  var countEl = document.getElementById('count');
+  var skills = [], cards = [], tag = '';
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's') }
+  function ago(iso) {
+    var d = Date.parse(iso);
+    if (!d) return '';
+    var days = Math.floor((Date.now() - d) / 86400000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    if (days < 30) return days + 'd ago';
+    if (days < 365) return Math.round(days / 30) + 'mo ago';
+    return Math.round(days / 365) + 'y ago';
+  }
+  function haystack(s) {
+    return [s.name, s.description, (s.tags || []).join(' '),
+      (s.requiredTools || []).join(' '), (s.optionalTools || []).join(' '), s.publisher]
+      .join(' ').toLowerCase();
+  }
+
+  function cardHtml(s) {
+    var tags = (s.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>' }).join('');
+    var needs = (s.requiredTools || []).map(function (t) { return '<span class="t">' + esc(t) + '</span>' }).join('');
+    var files = (s.files || []).length;
+    return '<article class="card">'
+      + '<div class="card-top"><h3>' + esc(s.name) + '</h3>'
+      + '<span class="ver">v' + esc(s.version) + '</span>'
+      + '<span class="when" title="published ' + esc(s.publishedAt) + '">' + ago(s.publishedAt) + '</span>'
+      + '<a class="src" href="https://github.com/openvole/volehub/tree/main/skills/' + encodeURIComponent(s.name)
+      + '" rel="noopener" title="' + (files ? files + ' bundled file' + (files === 1 ? '' : 's') : 'SKILL.md')
+      + '">source ↗</a></div>'
+      + '<p>' + esc(s.description) + '</p>'
+      + (tags ? '<div class="tags">' + tags + '</div>' : '')
+      + (needs ? '<div class="needs">needs ' + needs + '</div>' : '')
+      + '<div class="card-foot">'
+      + '<span class="install"><code>vole skill install ' + esc(s.name) + '</code>'
+      + '<button class="copy" type="button" data-cmd="vole skill install ' + esc(s.name) + '"'
+      + ' aria-label="Copy install command for ' + esc(s.name) + '">copy</button></span></div>'
+      + '</article>';
+  }
+
+  function renderChips() {
+    var counts = {};
+    skills.forEach(function (s) { (s.tags || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1 }) });
+    var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b) }).slice(0, 10);
+    chipsEl.innerHTML = '<button class="chip" type="button" data-tag="" aria-pressed="true">All</button>'
+      + top.map(function (t) {
+        return '<button class="chip" type="button" data-tag="' + esc(t) + '" aria-pressed="false">'
+          + esc(t) + '</button>';
+      }).join('');
+  }
+
+  function apply() {
+    var q = qEl.value.trim().toLowerCase(), shown = 0;
+    cards.forEach(function (c) {
+      var ok = (!tag || (c.s.tags || []).indexOf(tag) !== -1) && (!q || c.hay.indexOf(q) !== -1);
+      c.el.hidden = !ok;
+      if (ok) shown++;
+    });
+    var empty = document.getElementById('none');
+    if (!shown && !empty) {
+      grid.insertAdjacentHTML('beforeend',
+        '<p class="empty" id="none">No skills match <b>' + esc(qEl.value) + '</b>.<br>'
+        + 'VoleHub is young — <a href="https://github.com/openvole/volehub">publish the one you need</a>.</p>');
+    } else if (shown && empty) { empty.remove() }
+    countEl.textContent = shown === skills.length ? plural(skills.length, 'skill') : shown + ' of ' + skills.length + ' skills';
+    var u = new URL(location.href);
+    q ? u.searchParams.set('q', q) : u.searchParams.delete('q');
+    tag ? u.searchParams.set('tag', tag) : u.searchParams.delete('tag');
+    history.replaceState(null, '', u);
+  }
+
+  function transition(fn) {
+    if (reduce || !document.startViewTransition) { fn(); return }
+    document.startViewTransition(fn);
+  }
+
+  function reveal() {
+    if (reduce || !('IntersectionObserver' in window)) return;
+    var i = 0;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.style.setProperty('--d', (i++ % 8) * 45 + 'ms');
+        e.target.classList.add('reveal');
+        io.unobserve(e.target);
+      });
+    }, { rootMargin: '80px' });
+    cards.forEach(function (c) { io.observe(c.el) });
+  }
+
+  fetch('INDEX.json', { cache: 'default' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json() })
+    .then(function (d) {
+      // newest first — a young registry should show it is alive
+      skills = (d.skills || []).slice().sort(function (a, b) {
+        return Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0);
+      });
+      var tools = {};
+      skills.forEach(function (s) { (s.requiredTools || []).forEach(function (t) { tools[t] = 1 }) });
+      document.getElementById('stats').innerHTML =
+        '<span class="stat"><b>' + skills.length + '</b> ' + (skills.length === 1 ? 'skill' : 'skills') + '</span>'
+        + '<span class="stat"><b>' + Object.keys(tools).length + '</b> tools referenced</span>'
+        + '<span class="stat">hash-verified</span>'
+        + (d.updatedAt ? '<span class="stat">updated ' + ago(d.updatedAt) + '</span>' : '');
+      renderChips();
+      grid.innerHTML = skills.map(cardHtml).join('');
+      cards = Array.prototype.map.call(grid.children, function (el, i) {
+        return { el: el, s: skills[i], hay: haystack(skills[i]) };
+      });
+      reveal();
+
+      var u = new URL(location.href);
+      var q0 = u.searchParams.get('q'), t0 = u.searchParams.get('tag');
+      if (q0) qEl.value = q0;
+      if (t0) {
+        tag = t0;
+        Array.prototype.forEach.call(chipsEl.children, function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.tag === tag));
+        });
+      }
+      apply();
+    })
+    .catch(function () {
+      grid.innerHTML = '<p class="empty">Could not load the registry.<br>'
+        + 'Browse it directly: <a href="INDEX.json">INDEX.json</a></p>';
+    });
+
+  qEl.addEventListener('input', apply);
+  chipsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.chip');
+    if (!b) return;
+    tag = b.dataset.tag;
+    Array.prototype.forEach.call(chipsEl.children, function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    transition(apply);
+  });
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('.copy');
+    if (!b) return;
+    navigator.clipboard.writeText(b.dataset.cmd).then(function () {
+      b.textContent = 'copied'; b.classList.add('done');
+      setTimeout(function () { b.textContent = 'copy'; b.classList.remove('done') }, 1400);
+    });
+  });
+  addEventListener('keydown', function (e) {
+    if (e.key === '/' && document.activeElement !== qEl) { e.preventDefault(); qEl.focus() }
+    if (e.key === 'Escape' && document.activeElement === qEl) { qEl.value = ''; apply(); qEl.blur() }
+  });
+  var tb = document.getElementById('toolbar');
+  new IntersectionObserver(function (es) { tb.classList.toggle('stuck', es[0].intersectionRatio < 1) },
+    { threshold: [1] }).observe(tb);
+})();
+</script>
+</body>
+</html>
