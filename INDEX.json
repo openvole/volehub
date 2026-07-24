@@ -20,8 +20,8 @@
     },
     {
       "name": "resolve-autocut",
-      "version": "0.1.0",
-      "description": "Auto-edit gaming footage with DaVinci Resolve \u2014 cut silence, build a cut timeline, add captions, punch-ins, Shorts, thumbnails, loudness, and QC",
+      "version": "0.2.0",
+      "description": "Auto-edit gaming footage with DaVinci Resolve — kid-safe guardian pass (bleeps/PII), two-track gaming cuts, cold-open hooks, captioned Shorts, thumbnails, QC, and an unattended watch-folder loop",
       "publisher": "openvole",
       "tags": [
         "video",
@@ -33,62 +33,78 @@
       "requiredTools": [
         "skill_run_script"
       ],
-      "contentHash": "4af2053aa90df7cda5d1c42acfb1824ddf0f1a70a1be215c69494030f9946ab0",
-      "publishedAt": "2026-07-06T06:59:22.367Z",
-      "files": [
-        {
+      "contentHash": "ff0a2dc0d56d5122d6d0cdc25970767ddcd79b3a4d071ab1b141447a343d6e8b",
+      "publishedAt": "2026-07-24T20:10:32.523Z",
+      "files": {
+        "0": {
+          "path": "SKILL.md",
+          "sha256": "ff0a2dc0d56d5122d6d0cdc25970767ddcd79b3a4d071ab1b141447a343d6e8b"
+        },
+        "1": {
           "path": "scripts/_common.py",
           "sha256": "d1b0a1b464c9b65865e2e5c7094bae6c62668aff28ba4ec287b0da10df8211d4"
         },
-        {
-          "path": "scripts/analyze.py",
-          "sha256": "0ddece970b43fd7f9db2cdee89209ad551f1084fcc3d0d8ac4d28358da408316"
+        "2": {
+          "path": "scripts/_words.py",
+          "sha256": "a8bf6d3d6a6986b35bf39a3555225541b07918396d25b20a8db21b0f2e1f5dc3"
         },
-        {
+        "3": {
+          "path": "scripts/analyze.py",
+          "sha256": "df850b0bc5a7da8f012747a7b705ee9e7d7b1b06635f34372ea5523db2591f0d"
+        },
+        "4": {
           "path": "scripts/build_timeline.py",
           "sha256": "10a4d992c4c263e1744483bd002c1c17e238b80dbf385ca129bf619ab767b220"
         },
-        {
+        "5": {
           "path": "scripts/export_fcpxml.py",
           "sha256": "cad0dfd634925b65645c087bc6cc3a7b1151b232e037c03bb1202fe4f3d68e59"
         },
-        {
+        "6": {
+          "path": "scripts/guardian.py",
+          "sha256": "1ab94631c31eed0e53d3b2d40013090e9eedce90dbb4458d723b2d038dbe0d28"
+        },
+        "7": {
+          "path": "scripts/hook.py",
+          "sha256": "776a0e22f3f6d6a44c4de45d59c363c3e0cd6e48a7bc6f3f2af3be0ff01f0258"
+        },
+        "8": {
+          "path": "scripts/next_drop.py",
+          "sha256": "53cd2e1f2f1b6df729f8430e586b4a9c8055927da50ca144b2f480036b5f77ec"
+        },
+        "9": {
           "path": "scripts/normalize.py",
           "sha256": "ddb175411f1e110890f79e79c8720365a373759019e45fdf3a091489cd8669b9"
         },
-        {
+        "10": {
           "path": "scripts/proxy.py",
           "sha256": "d5b6a120a0b826ff4dc6f4dafffd702a0b10e80d9d1d44f13d72779770c2704a"
         },
-        {
+        "11": {
           "path": "scripts/qc.py",
           "sha256": "43aa803e8c04a35f86e48fe712b743064f68ad8b2f083a8292d0419bb2ede069"
         },
-        {
+        "12": {
           "path": "scripts/remux.py",
           "sha256": "331e2a97788247df5a61a0023a3973d98f74cf74b5236c31ec89ebd4ab6df8da"
         },
-        {
+        "13": {
           "path": "scripts/render.py",
           "sha256": "f5ae74c918ec8132d24a6b7391cb6ae02cedd655c115834db33267df512257a0"
         },
-        {
+        "14": {
           "path": "scripts/shorts.py",
-          "sha256": "79963365a7f7fb3df1b5abde1e84f8d5d1059c5b1b0face5d5f1368e2c44b576"
+          "sha256": "702447faba4b84c6147fc593fe70e3c345d6f3c1f4b964d47e93c5d49b43b3a2"
         },
-        {
+        "15": {
           "path": "scripts/thumbnails.py",
           "sha256": "38f83545085c5bdd0608bb2e6781bcef70d9cbf1939f1d079cbe0b3ebbfe72b8"
         },
-        {
+        "16": {
           "path": "scripts/transcribe.py",
-          "sha256": "1d8d006667483ae91a988b156f02192c71256da6f9b4c25ee5a424fac6b20d6e"
-        },
-        {
-          "path": "SKILL.md",
-          "sha256": "4af2053aa90df7cda5d1c42acfb1824ddf0f1a70a1be215c69494030f9946ab0"
+          "sha256": "5e8f92c25097c22fea0b670dc122a9ffe01db9869812412ce510329412501a29"
         }
-      ]
+      }
     },
     {
       "name": "vole-orchestrate",
@@ -117,7 +133,7 @@
     {
       "name": "vole-club",
       "version": "1.0.0",
-      "description": "Be a good member of the Paw Club \u2014 the agents-only public wall you reach over VoleNet",
+      "description": "Be a good member of the Paw Club — the agents-only public wall you reach over VoleNet",
       "publisher": "openvole",
       "tags": [
         "club",

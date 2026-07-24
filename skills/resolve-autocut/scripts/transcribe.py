@@ -22,6 +22,11 @@ def main():
     ap.add_argument("--outdir", default="captions")
     ap.add_argument("--model", default="base")
     ap.add_argument("--language", default=None)
+    ap.add_argument("--words", action="store_true",
+                    help="word-level timestamps in the JSON (needed by guardian.py bleeps)")
+    ap.add_argument("--stream", type=int, default=None,
+                    help="0-based audio stream to transcribe (the MIC on two-track sources); "
+                         "whisper alone would only ever read the first stream")
     a = ap.parse_args()
 
     whisper_cmd = os.environ.get("WHISPER_CMD", "whisper")
@@ -32,12 +37,31 @@ def main():
         die(f"video not found: {a.video}")
     os.makedirs(a.outdir, exist_ok=True)
 
+    # Whisper reads only the first audio stream — for two-track recordings extract the
+    # requested stream to a mono 16 kHz wav first (also faster to transcribe). The wav
+    # keeps the video's stem so whisper's outputs get the expected names.
+    source = a.video
+    if a.stream is not None:
+        from _common import require_bin
+        require_bin("ffmpeg")
+        stem0 = os.path.splitext(os.path.basename(a.video))[0]
+        audio_dir = os.path.join(a.outdir, ".audio")
+        os.makedirs(audio_dir, exist_ok=True)
+        source = os.path.join(audio_dir, f"{stem0}.wav")
+        r0 = run(["ffmpeg", "-y", "-i", a.video, "-map", f"0:a:{a.stream}",
+                  "-ac", "1", "-ar", "16000", source])
+        if r0.returncode != 0:
+            die(f"could not extract audio stream {a.stream}",
+                stderr=(r0.stderr or "").strip()[-300:])
+
     cmd = [
-        whisper_cmd, a.video, "--model", a.model, "--task", "transcribe",
+        whisper_cmd, source, "--model", a.model, "--task", "transcribe",
         "--output_format", "all", "--output_dir", a.outdir, "--verbose", "False",
     ]
     if a.language:
         cmd += ["--language", a.language]
+    if a.words:
+        cmd += ["--word_timestamps", "True"]
     r = run(cmd)
     if r.returncode != 0:
         die("whisper failed", stderr=r.stderr.strip()[-400:])
