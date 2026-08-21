@@ -1,7 +1,7 @@
 ---
 name: resolve-autocut
 description: "Auto-edit gaming footage with DaVinci Resolve — kid-safe guardian pass (bleeps/PII), two-track gaming cuts, cold-open hooks, captioned Shorts, thumbnails, QC, and an unattended watch-folder loop"
-version: 0.2.0
+version: 0.2.1
 requiredTools:
   - skill_run_script
 tags:
@@ -136,6 +136,29 @@ steps. The ffmpeg steps (analyze, captions, shorts, thumbnails, QC, normalize) w
   → in Resolve, **File > Import > Timeline**. The cuts and both tracks come in ready at the overlay's
   scale; Resolve ignores FCPXML transform *position* on import, so the overlay lands **centered** — set
   its Transform position once, then Paste Attributes (Transform) to the other overlay clips. Then render.
+
+### If the overlay drifts out of sync
+
+The overlay is placed at the same source time as the gameplay, because two files written by one
+capture share one clock. Check the **far end** of a long edit before trusting it: play the last
+minute and watch the lips.
+
+If it really does drift, the two devices ran at different rates and you need
+`--overlay-sync-ratio`. Prefer a ratio measured off a real sync point — find one moment near the
+start and one near the end that you can identify in both, and divide:
+
+```
+ratio = (overlay_time_at_end - overlay_time_at_start) / (gameplay_time_at_end - gameplay_time_at_start)
+```
+
+`--overlay-sync-ratio 0` derives it from the two file durations instead. **Reach for that last.**
+Two recordings also differ in length when one simply stopped a moment before the other, and a
+ratio cannot tell that apart from a clock difference — so on footage that was merely stopped a
+moment apart it *manufactures* drift. A 0.7 s difference across a 50-minute recording becomes a
+224 ppm ramp: 80 ms of lag six minutes in, two thirds of a second by the end.
+
+A silent overlay track is worth noticing here too: if the facecam has no audio, the voice is the
+gameplay mic, so a drift shows up as **lip-sync** and no fixed offset will fix it.
 
 ## The unattended loop (watch folder)
 

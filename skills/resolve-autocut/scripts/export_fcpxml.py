@@ -60,6 +60,10 @@ def main():
     ap.add_argument("--overlay-corner", default="bottom-left",
                     choices=["bottom-left", "bottom-right", "top-left", "top-right"])
     ap.add_argument("--overlay-margin", type=float, default=0.03)
+    # Overlay clock correction. 1.0 (default) trusts the two recordings to share a clock, which
+    # is right whenever one capture wrote both files. 0 derives it from the two file lengths —
+    # only correct when the clocks really do differ. Or pass a ratio you measured. See below.
+    ap.add_argument("--overlay-sync-ratio", type=float, default=1.0)
     ap.add_argument("--width", type=int, default=1920)
     ap.add_argument("--height", type=int, default=1080)
     a = ap.parse_args()
@@ -101,6 +105,36 @@ def main():
             die(f"overlay not found: {ov}")
         ov_frames = media_frames(ov, fps, total)
 
+    # A copy-remux's container duration can overstate the last frame actually decodable by a frame
+    # or two, and Resolve reports a clip whose range touches that edge as offline ("file not
+    # found") rather than just trimming it. Stay clear of both edges.
+    END_MARGIN = 2
+    src_limit = max(1, src_frames - END_MARGIN)
+    segs = [(i, min(o, src_limit)) for i, o in segs if i < src_limit]
+    total = sum(o - i for i, o in segs)
+    ov_limit = max(0, ov_frames - END_MARGIN) if ov else 0
+
+    # Overlay clock correction — off unless you asked for it.
+    #
+    # Two recordings can differ in length for two very different reasons, and only one of them is
+    # a clock difference:
+    #
+    #   * one simply stopped a moment before the other — the usual case, and the only possibility
+    #     when a single capture wrote both files (an OBS Source Record filter, say: one clock);
+    #   * the two devices really did run at slightly different rates, so the same frame *index*
+    #     drifts apart in real time the further into the recording you go.
+    #
+    # A length ratio cannot tell those apart, so deriving the correction from it is a trap: on
+    # footage that was merely stopped a moment apart it *manufactures* the drift it claims to
+    # cancel. A 0.7s difference across 50 minutes becomes a 224 ppm ramp — 80 ms of lag six
+    # minutes in, two thirds of a second by the end, and the overlay looks progressively late.
+    #
+    # So: default to trusting the clock. Check the footage at the far end before reaching for
+    # this, and prefer a ratio measured off a real sync point over one derived from durations.
+    ov_ratio = a.overlay_sync_ratio if ov else 1.0
+    if ov and ov_ratio == 0:
+        ov_ratio = (ov_frames / src_frames) if src_frames else 1.0
+
     def uri(p):
         return Path(os.path.abspath(p)).as_uri()
 
@@ -128,15 +162,19 @@ def main():
         length = o - i
         clip = [f'<asset-clip ref="r2" offset="{t(tl)}" name="cut" start="{t(i)}" '
                 f'duration="{t(length)}" tcFormat="NDF">']
-        if ov and i < ov_frames:
-            ov_len = min(length, ov_frames - i)
-            # A connected clip's offset is anchored at the parent's start, so offset == start aligns
-            # it to the parent's left edge (both sources start together at 0).
-            clip.append(
-                f'<asset-clip ref="r3" lane="1" offset="{t(i)}" name="overlay" start="{t(i)}" '
-                f'duration="{t(ov_len)}" tcFormat="NDF">'
-                f'<adjust-transform scale="{s:g} {s:g}"/>'
-                f'</asset-clip>')
+        if ov:
+            ov_i = i if ov_ratio == 1.0 else int(round(i * ov_ratio))
+            if ov_i < ov_limit:
+                ov_len = min(length if ov_ratio == 1.0 else int(round(length * ov_ratio)),
+                             ov_limit - ov_i)
+                if ov_len > 0:
+                    # A connected clip's offset is anchored at the parent's start, so offset ==
+                    # start aligns it to the parent's left edge (both sources start together at 0).
+                    clip.append(
+                        f'<asset-clip ref="r3" lane="1" offset="{t(i)}" name="overlay" '
+                        f'start="{t(ov_i)}" duration="{t(ov_len)}" tcFormat="NDF">'
+                        f'<adjust-transform scale="{s:g} {s:g}"/>'
+                        f'</asset-clip>')
         clip.append('</asset-clip>')
         clips.append("".join(clip))
         tl += length
