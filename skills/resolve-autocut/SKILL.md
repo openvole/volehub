@@ -1,7 +1,7 @@
 ---
 name: resolve-autocut
 description: "Auto-edit gaming footage with DaVinci Resolve — kid-safe guardian pass (bleeps/PII), two-track gaming cuts, cold-open hooks, captioned Shorts, thumbnails, QC, and an unattended watch-folder loop"
-version: 0.2.1
+version: 0.3.0
 requiredTools:
   - skill_run_script
 tags:
@@ -137,15 +137,125 @@ steps. The ffmpeg steps (analyze, captions, shorts, thumbnails, QC, normalize) w
   scale; Resolve ignores FCPXML transform *position* on import, so the overlay lands **centered** — set
   its Transform position once, then Paste Attributes (Transform) to the other overlay clips. Then render.
 
-### If the overlay drifts out of sync
+### Combining two videos on one timeline
+
+Gameplay plus a facecam, or any capture plus a second angle. The cutlist drives the cut; the
+overlay is placed at the **same source timestamp** on a second track, so both are cut at the same
+moments and stay in step.
+
+```
+scripts/analyze.py      --video gameplay.mp4                       # -> cutlist.json
+scripts/export_fcpxml.py --cutlist cutlist.json --overlay facecam.mp4 --overlay-scale 0.25
+scripts/verify_fcpxml.py --xml gameplay.fcpxml                     # verdict: clean
+```
+
+Then in Resolve: **File > Import > Timeline**.
+
+**Two rules, and only two.**
+
+1. **The two recordings must start together.** The overlay is placed at the gameplay's source time,
+   which assumes both cameras were rolling from the same instant — true whenever one capture wrote
+   both files (an OBS Source Record filter, say). They may end at different times; the overlay is
+   clamped and the difference ignored. If they genuinely started apart, this skill has no offset
+   for that: trim the later one first so both begin at the same moment.
+2. **Their frame rates do not have to match, but must be stated exactly.** 60 against 30 is a clean
+   2:1 and stays locked. 59.94 against 30 is not — see below. The exporter handles this for you and
+   `verify_fcpxml.py` fails the export if anything is left ambiguous.
+
+Everything else is automatic: each asset is declared with its own real format and dimensions, cut
+points are snapped to the frame grid the two files share, and every referenced file is rewritten
+onto an exact frame grid first (lossless). You do not pass a flag for any of it.
+
+**Do not skip the verify step.** Every sync bug this pipeline has ever had was invisible in the
+XML and only showed up twenty minutes into a Resolve import. `verdict: clean` is the gate.
+
+**Only one overlay is supported** — two video tracks total. A third angle would need a second lane
+and a position per lane, which the exporter does not emit today.
+
+Resolve ignores FCPXML transform *position* on import, so the overlay lands **centered**: set its
+Transform position once, then Paste Attributes (Transform) to the other overlay clips.
+
+### Check the export before you import it
+
+```
+scripts/verify_fcpxml.py --xml timeline.fcpxml
+```
+
+Reads the FCPXML back and checks it against the media it points at: that every clip starts where
+the previous one ended, that each overlay sits at its parent's left edge and names the same source
+moment, that every in-point is a whole frame of the file it addresses, and that each asset's
+declared format is the format that file actually has. `verdict: clean` means the timeline is in
+sync as written. Run it whenever you export — the errors it finds are invisible in the XML and
+only show up as drift after a twenty-minute import.
+
+### Why frame rates must be *stated* exactly
+
+Two clips do not need the same frame rate. They need to **state** their rates exactly. 60 against
+30 is fine — it is a clean 2:1. 59.94 against 30 is not, and that is a difference in metadata, not
+in footage.
+
+**This is the bug that made a facecam look progressively late, and it is worth understanding
+because no amount of correct arithmetic in the timeline fixes it.** OBS writes MP4s on a 16000-tick
+timebase, and 16000 divides by neither 60 nor 30. A 60fps frame should be 266.667 ticks, which
+cannot be written, so the deltas alternate 272 and 256. An NLE does not average those — it takes
+the common one and snaps to the nearest broadcast rate, and 16000/272 is 58.82, which snaps to
+**59.94**. The same file's 30fps sibling has a modal delta of 528 ticks → 30.303 → snaps correctly
+to **30.000**.
+
+So one clip is read 0.1% slow and the other is read right. Their ratio becomes 1.998 where the
+truth is 2.000, and 0.1% of a 41-minute recording is **2.4 seconds of drift that grows from zero** —
+indistinguishable by eye from two devices with different clocks, and unfixable by any sync ratio,
+because the recordings were never out of sync.
+
+`export_fcpxml.py` therefore rewrites every file it references onto an exact frame grid **by
+default**. It is **lossless**: the video bitstream is unwrapped and re-muxed byte for byte, the
+audio is copied untouched, the original start offset is preserved, and only the container's timing
+table changes. A 14 GB capture takes under a minute; a file that is already exact is skipped. New
+files are written next to the originals (`<name>.exact60.mp4`), so budget the disk. `--no-exact-fps`
+turns it off, which is almost never what you want.
+
+The exporter also declares each asset with **its own** format — announcing a 30fps 720p facecam as
+60fps 1080p invites the NLE to conform it and computes the PiP scale against a frame size it does
+not have — and snaps the cut points to the grid the two files **share** (for 60 and 30, every even
+gameplay frame). A 30fps overlay has no frame at 11.25 s, so a cut there would otherwise leave the
+NLE to round, landing the overlay up to half a frame off on a different side of each cut. Moving
+the cut to the nearest moment that is a whole frame of *both* files costs at most half a frame of
+silence, on a boundary chosen because nobody was talking.
+
+Check what an NLE will read off any capture:
+
+```
+ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate,time_base -of csv media.mp4
+```
+
+`60/1` with a timebase divisible by 60 is healthy. A ratio like `73832000/1230533` is the bug above,
+even though it equals 60.0000 — it is the container admitting it could not write the rate exactly.
+`verify_fcpxml.py` reports the same thing as `read_as` and says so in plain language.
+
+### If you actually need one rate for both
+
+`--overlay-conform` re-encodes the overlay to the timeline's rate, each frame duplicated across the
+two slots it now occupies. **Not needed for sync** — exact grids at 60 and 30 stay locked on their
+own. Reach for it only if something downstream insists on a single rate, because it costs a lossy
+encode (~2 min for 40 minutes of 720p) where the default costs seconds and no quality at all.
+
+The conform is verified rather than assumed: frames are pulled from the original and the copy at
+the same timestamps and compared against deliberately misaligned ones, and a conform that moved the
+picture in time is refused. Reported as `conform: "encoded, timing verified (+17.2dB)"`. Footage too
+still to tell says `inconclusive` instead of claiming a pass.
+
+### If the overlay still drifts out of sync
 
 The overlay is placed at the same source time as the gameplay, because two files written by one
 capture share one clock. Check the **far end** of a long edit before trusting it: play the last
 minute and watch the lips.
 
-If it really does drift, the two devices ran at different rates and you need
-`--overlay-sync-ratio`. Prefer a ratio measured off a real sync point — find one moment near the
-start and one near the end that you can identify in both, and divide:
+**Run `verify_fcpxml.py` first, every time.** A rate the NLE reads wrong, a declared-format
+mismatch, or a misanchored overlay all look exactly like clock drift and none of them are — this is
+the mistake that cost several rounds of chasing a correction for a problem that did not exist. Only
+if the verdict is `clean` and it still drifts did the two devices really run at different rates,
+and only then does `--overlay-sync-ratio` apply. Prefer a ratio measured off a real sync point —
+find one moment near the start and one near the end that you can identify in both, and divide:
 
 ```
 ratio = (overlay_time_at_end - overlay_time_at_start) / (gameplay_time_at_end - gameplay_time_at_start)
@@ -182,6 +292,12 @@ Wire it to the agent's heartbeat (HEARTBEAT.md + `heartbeat.enabled`) for a true
   shorts/, thumbs/) in the space workspace or the footage folder — never inside the skill dir.
 - Long jobs: `transcribe.py` and `render.py` can be slow. Use a small whisper `--model` for long
   videos, and `render.py --wait-seconds 0` to queue a long render without blocking.
+- **A timeline is not done until `verify_fcpxml.py` says `clean`.** Run it after every
+  `export_fcpxml.py` and put the verdict in your report. The failures it catches — a rate the NLE
+  will misread, an asset declared with the wrong format, an overlay off its parent's start — are
+  all invisible in the XML and only surface as drift after a long import. Never reach for
+  `--overlay-sync-ratio` before the verdict is clean; a misread frame rate looks identical to a
+  clock difference and no ratio fixes it.
 - **Never auto-publish.** Produce drafts, report what you did (cuts made, duration before/after,
   markers, shorts, QC issues), and let the human approve the final render/upload.
 - **Kid-channel footage: guardian first.** Run the guardian pass before building the timeline and
