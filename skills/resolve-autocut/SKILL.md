@@ -1,7 +1,7 @@
 ---
 name: resolve-autocut
 description: "Auto-edit gaming footage with DaVinci Resolve — kid-safe guardian pass (bleeps/PII), two-track gaming cuts, cold-open hooks, captioned Shorts, thumbnails, QC, and an unattended watch-folder loop"
-version: 0.6.0
+version: 0.7.0
 requiredTools:
   - skill_run_script
 tags:
@@ -192,16 +192,40 @@ than three. Cutting those individually would strobe the picture in and out over 
 What a viewer notices is the *rate* collapsing for a stretch — whole seconds delivering 18 of 30
 frames — so that is what is measured: effective frame rate over a sliding second.
 
-`--min-fps` is the dial and it has a cliff. On that same footage:
+**Two faults, because neither test finds the other.**
 
-| `--min-fps` | stalled moments | splits losing the overlay |
+*Frozen* (`--min-fps`, default 22) — the capture missed a slot and repeated the previous picture, so
+motion is exactly zero. Counted per second, that is an effective frame rate. Works even when nothing
+in shot is moving.
+
+*Slow* (`--min-advancing`, default off) — the picture keeps changing but arrives in lurches: a few
+frames carry all the movement and the rest are dead. Motion never reaches zero so the frozen test
+never fires, yet it reads on screen as juddering. Measured **relative to each second's own motion** —
+how many of its frames carry any — so a subject simply sitting still is not mistaken for a stalling
+camera, and seconds with nothing moving are skipped entirely, because nothing that still can judder.
+
+Healthy footage delivers **18–24** advancing frames per second; a stalling camera drops to **1–5**.
+Both dials on the same 40-minute facecam:
+
+| setting | moments | splits losing the overlay |
 |---|---|---|
-| 24 | 22 | 47 of 337 (297s) |
-| 22 | 12 | 34 of 337 (225s) — the default |
-| 20 | 3 | 3 of 337 (42s) |
+| `--min-fps 20` | 3 | 3 of 337 (42s) |
+| `--min-fps 22` (default) | 11 | 34 of 337 (225s) |
+| `--min-fps 24` | 22 | 47 of 337 (297s) |
+| + `--min-advancing 5` | 67 | 65 of 337 (503s) |
+| + `--min-advancing 10` | 98 | 103 of 337 (762s) |
+| + `--min-advancing 15` | — | 169 of 337 (66% of timeline) |
 
-Start at 22, look at the result, and tighten to 20 if too much of the face goes missing. Re-running
-against the same input is free — it is only ever read.
+The slow test escalates quickly, so it is off unless you ask. On the one recording judged on screen
+so far, **both 5 and 10 were rated good** by the person whose video it was — 65 and 103 of 337
+splits respectively. So the whole 5-10 band is usable and the choice inside it is preference, not
+correctness: 5 keeps more face and lets more judder through, 10 the reverse. **Watch the result
+before trusting a number**, because how much missing face beats how much judder is a taste call
+this cannot make for you.
+
+Above roughly 15 it stops being a judgement call: two thirds of the timeline loses the overlay,
+which is a different edit rather than a cleaner one. Re-running against the same input is free; it
+is only ever read.
 
 **Point it at the capture, never at a copy** — and it enforces this for you. A re-encoded file
 cannot be judged: compression perturbs a repeated frame just enough to break the byte-for-byte match

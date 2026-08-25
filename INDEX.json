@@ -20,7 +20,7 @@
   },
   {
    "name": "resolve-autocut",
-   "version": "0.6.0",
+   "version": "0.7.0",
    "description": "Auto-edit gaming footage with DaVinci Resolve \u2014 kid-safe guardian pass (bleeps/PII), two-track gaming cuts, cold-open hooks, captioned Shorts, thumbnails, QC, and an unattended watch-folder loop",
    "publisher": "openvole",
    "tags": [
@@ -33,12 +33,12 @@
    "requiredTools": [
     "skill_run_script"
    ],
-   "contentHash": "f4b83505b8daa48a9b7b3b1d419f752892feaf874b3c190f5fe4536ee38d5125",
+   "contentHash": "a7829c53f01fbd3d75acc933e0bfc2cbd2a7df610bfacaed10df6ed3498715c8",
    "publishedAt": "2026-07-24T20:10:32.523Z",
    "files": {
     "0": {
      "path": "SKILL.md",
-     "sha256": "f4b83505b8daa48a9b7b3b1d419f752892feaf874b3c190f5fe4536ee38d5125"
+     "sha256": "a7829c53f01fbd3d75acc933e0bfc2cbd2a7df610bfacaed10df6ed3498715c8"
     },
     "1": {
      "path": "scripts/_common.py",
@@ -106,7 +106,7 @@
     },
     "17": {
      "path": "scripts/trim_overlay.py",
-     "sha256": "f51d0c906ec6910fdbb65f02558783a4ddcc6b1760e749ed53781fb12afdf09b"
+     "sha256": "f9e20fd14c7bc725747d10f8a511b04b371cdc256fcc400240fb5fc2ba948be4"
     },
     "18": {
      "path": "scripts/verify_fcpxml.py",

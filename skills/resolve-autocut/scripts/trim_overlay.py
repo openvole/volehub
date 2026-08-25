@@ -64,74 +64,125 @@ def resolve_capture(xml, requested):
         f"Point --overlay-source at the capture the recorder wrote.")
 
 
-def frame_hashes(video):
-    """(time, hash) per frame. Downscaled — an exact duplicate stays exact, and decode dominates."""
-    p = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-v", "error", "-i", video,
-         "-vf", "scale=160:90", "-map", "0:v", "-f", "framehash", "-hash", "murmur3", "-"],
-        capture_output=True, text=True)
-    if p.returncode != 0:
+def motion(video, width=96, height=54):
+    """Per-frame motion: mean absolute difference against the previous frame, 0-255.
+
+    One decode pass yields both signals below. Downscaled to 96x54 grayscale, which keeps a
+    repeated frame at exactly zero while costing about 25 seconds for 40 minutes of 720p.
+    """
+    p = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-i", video,
+         "-vf", f"scale={width}:{height},format=gray", "-f", "rawvideo", "-"],
+        stdout=subprocess.PIPE)
+    n = width * height
+    prev, out = None, []
+    while True:
+        buf = p.stdout.read(n)
+        if len(buf) < n:
+            break
+        if prev is not None:
+            out.append(sum(abs(a - b) for a, b in zip(buf, prev)) / n)
+        prev = buf
+    p.stdout.close()
+    p.wait()
+    if p.returncode != 0 and not out:
         die(f"could not read frames from {os.path.basename(video)}")
-    tb, out = 1 / 30.0, []
-    for line in (p.stdout or "").splitlines():
-        if line.startswith("#"):
-            m = re.match(r"#tb 0:\s*(\d+)/(\d+)", line)
-            if m:
-                tb = int(m.group(1)) / int(m.group(2))
-            continue
-        c = [x.strip() for x in line.split(",")]
-        if len(c) >= 6:
-            try:
-                out.append((int(c[2]) * tb, c[5]))
-            except ValueError:
-                continue
     return out
 
 
-def stalled_moments(video, min_fps, min_duration, merge_gap):
-    """Stretches where effective frame rate sits below min_fps."""
-    frames = frame_hashes(video)
-    if len(frames) < 60:
-        die(f"too few frames to judge: {os.path.basename(video)}")
-    span = frames[-1][0] - frames[0][0]
-    fps = round(len(frames) / span) if span > 0 else 30
-    dup = [0] * len(frames)
-    for i in range(1, len(frames)):
-        if frames[i][1] == frames[i - 1][1]:
-            dup[i] = 1
-
-    share = sum(dup) / len(dup)
-    # A conformed copy (30fps resampled to 60) repeats every single frame, so nearly half the
-    # stream is a duplicate and the measure means nothing. Refuse rather than return nonsense.
-    if share > 0.45:
-        die(f"{os.path.basename(video)} is {100 * share:.0f}% duplicate frames — this looks like a "
-            f"rate-conformed copy, not an original capture. Analyze the source the capture wrote.")
-
-    # Effective fps over a sliding one-second window.
-    w = fps
-    running = sum(dup[:w])
-    eff = []
-    for i in range(len(frames) - w):
-        eff.append(fps - running)
-        running += dup[i + w] - dup[i]
-
+def as_runs(flags, fps, window, min_duration, merge_gap):
+    """Contiguous stretches where a per-window flag is set, merged and length-filtered."""
     runs, start = [], None
-    for i, v in enumerate(eff):
-        if v < min_fps and start is None:
+    for i, bad in enumerate(flags):
+        if bad and start is None:
             start = i
-        elif v >= min_fps and start is not None:
-            runs.append((start / fps, (i + w) / fps))
+        elif not bad and start is not None:
+            runs.append((start / fps, (i + window) / fps))
             start = None
     if start is not None:
-        runs.append((start / fps, (len(eff) + w) / fps))
-
+        runs.append((start / fps, (len(flags) + window) / fps))
     merged = []
     for a, b in runs:
         if merged and a - merged[-1][1] < merge_gap:
             merged[-1] = (merged[-1][0], b)
         else:
             merged.append((a, b))
-    return [(a, b) for a, b in merged if b - a >= min_duration], fps, share
+    return [(a, b) for a, b in merged if b - a >= min_duration]
+
+
+def stalled_moments(video, min_fps, min_advancing, min_duration, merge_gap, quiet_floor=0.15,
+                    carries=0.25):
+    """Two faults, one decode pass, because they look different and neither finds the other.
+
+    **Frozen** — the capture missed a slot and repeated the previous picture, so the frame is
+    identical and its motion is exactly zero. Counting those per second gives an effective frame
+    rate; below `min_fps` the stretch is frozen. This is the strict signal and it works even when
+    nothing in shot is moving.
+
+    **Slow** — the picture keeps changing but arrives in lurches: a few frames carry all the
+    movement and the rest are dead. Motion never reaches zero, so the frozen test never fires,
+    yet it reads on screen as juddering. Measured relative to the window's own motion — how many
+    frames of each second actually carry any — so a subject who is simply sitting still is not
+    mistaken for a stalling camera.
+
+    Windows quieter than `quiet_floor` are skipped by the slow test on purpose: nothing is moving,
+    so nothing can judder, and there is no fault to see.
+    """
+    m = motion(video)
+    if len(m) < 60:
+        die(f"too few frames to judge: {os.path.basename(video)}")
+    fps = native_fps(video)
+    w = int(round(fps))
+
+    # Frozen: repeated frames per sliding second -> effective frame rate.
+    still = [1 if v == 0.0 else 0 for v in m]
+    running = sum(still[:w])
+    effective = []
+    for i in range(len(m) - w):
+        effective.append(fps - running)
+        running += still[i + w] - still[i]
+    frozen = as_runs([v < min_fps for v in effective], fps, w, min_duration, merge_gap)
+
+    # Slow: of each second's frames, how many actually carry its motion.
+    slow, advancing = [], []
+    for i in range(len(m) - w):
+        seg = m[i:i + w]
+        mean = sum(seg) / w
+        advancing.append(None if mean < quiet_floor
+                         else sum(1 for v in seg if v >= carries * mean))
+    if min_advancing > 0:
+        slow = as_runs([(v is not None and v < min_advancing) for v in advancing],
+                       fps, w, min_duration, merge_gap)
+
+    combined = []
+    for a, b in sorted(frozen + slow):
+        if combined and a <= combined[-1][1] + merge_gap:
+            combined[-1] = (combined[-1][0], max(combined[-1][1], b))
+        else:
+            combined.append((a, b))
+
+    judged = [v for v in advancing if v is not None]
+    stats = {
+        "native_fps": fps,
+        "repeated_share": round(sum(still) / len(still), 4),
+        "median_advancing_per_second": (sorted(judged)[len(judged) // 2] if judged else None),
+        "frozen_moments": len(frozen),
+        "slow_moments": len(slow),
+    }
+    return combined, stats
+
+
+def native_fps(video):
+    r = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+         "stream=avg_frame_rate", "-of", "csv=p=0", video],
+        capture_output=True, text=True)
+    txt = (r.stdout or "").strip()
+    if "/" in txt:
+        a, b = txt.split("/", 1)
+        if float(b or 0):
+            return round(float(a) / float(b), 3)
+    return 30.0
 
 
 def seconds(v):
@@ -146,7 +197,10 @@ def main():
                          "resolved back to the capture it was derived from")
     ap.add_argument("--out", default=None)
     ap.add_argument("--min-fps", type=float, default=22.0,
-                    help="effective frame rate below which a stretch counts as stalled")
+                    help="frozen test: effective frame rate below which a stretch counts as stalled")
+    ap.add_argument("--min-advancing", type=float, default=0.0,
+                    help="slow test: frames per second that must carry the motion, or 0 to skip. "
+                         "Healthy footage runs 18-24; a stalling camera drops to 1-5. Start at 5.")
     ap.add_argument("--min-duration", type=float, default=0.7,
                     help="ignore stalls shorter than this")
     ap.add_argument("--merge-gap", type=float, default=1.0,
@@ -162,7 +216,8 @@ def main():
     if not os.path.isfile(source):
         die(f"not found: {source}")
 
-    moments, fps, share = stalled_moments(source, a.min_fps, a.min_duration, a.merge_gap)
+    moments, stats = stalled_moments(
+        source, a.min_fps, a.min_advancing, a.min_duration, a.merge_gap)
 
     # Each overlay is a connected clip inside its gameplay split; dropping the whole element
     # leaves that split full-frame. The spine is not touched, so the cut itself is unchanged.
@@ -192,7 +247,7 @@ def main():
 
     ok(output=out, source_xml=a.xml, overlay_source=os.path.basename(source),
        overlay_source_resolved=resolved,
-       native_fps=fps, duplicate_share=round(share, 4),
+       **stats,
        stalled_moments=[{"start": round(x, 2), "end": round(y, 2), "duration": round(y - x, 2)}
                         for x, y in moments],
        overlay_clips=total, overlay_dropped=len(dropped),
