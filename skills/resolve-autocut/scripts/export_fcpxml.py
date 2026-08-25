@@ -226,10 +226,17 @@ def main():
     # is right whenever one capture wrote both files. 0 derives it from the two file lengths —
     # only correct when the clocks really do differ. Or pass a ratio you measured. See below.
     ap.add_argument("--overlay-sync-ratio", type=float, default=1.0)
-    # Resolve conforms a clip whose rate differs from the timeline, and how it does that on an
-    # FCPXML import is not something the file can specify. Hand it one it never has to conform.
-    ap.add_argument("--overlay-conform", action="store_true",
-                    help="re-encode the overlay to the timeline's frame rate first (slow, exact)")
+    # On by default when the rates differ, and it costs a lossy encode — so it is worth saying
+    # why. Exact frame grids fix the *metadata*, which is what actually caused the drift this
+    # skill is scarred by. What they cannot fix is how the NLE conforms a clip whose rate is not
+    # the timeline's, because an FCPXML has no way to specify that. Two files at one rate is the
+    # only configuration verified end to end by a human watching the result; a 30fps overlay on a
+    # 60fps timeline should hold and has never been confirmed. Prefer the tested arrangement over
+    # the elegant one, on a PiP scaled to a quarter where the extra generation is invisible.
+    ap.add_argument("--no-overlay-conform", dest="overlay_conform", action="store_false",
+                    default=True,
+                    help="skip re-encoding a differing-rate overlay to the timeline rate "
+                         "(faster and lossless, but leaves the conform to the NLE)")
     ap.add_argument("--overlay-conform-force", action="store_true",
                     help="rebuild the conformed overlay even if a current one exists")
     # On by default: a file can be the right frame rate and still not SAY so exactly, and an NLE

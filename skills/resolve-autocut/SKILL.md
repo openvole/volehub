@@ -1,7 +1,7 @@
 ---
 name: resolve-autocut
 description: "Auto-edit gaming footage with DaVinci Resolve — kid-safe guardian pass (bleeps/PII), two-track gaming cuts, cold-open hooks, captioned Shorts, thumbnails, QC, and an unattended watch-folder loop"
-version: 0.4.0
+version: 0.5.0
 requiredTools:
   - skill_run_script
 tags:
@@ -199,9 +199,13 @@ Then in Resolve: **File > Import > Timeline**.
    2:1 and stays locked. 59.94 against 30 is not — see below. The exporter handles this for you and
    `verify_fcpxml.py` fails the export if anything is left ambiguous.
 
-Everything else is automatic: each asset is declared with its own real format and dimensions, cut
-points are snapped to the frame grid the two files share, and every referenced file is rewritten
-onto an exact frame grid first (lossless). You do not pass a flag for any of it.
+Everything else is automatic, and you pass no flags for any of it: each asset is declared with its
+own real format and dimensions, every referenced file is rewritten onto an exact frame grid first
+(lossless, seconds), and an overlay whose rate differs from the timeline is re-encoded to match.
+
+That last step is a lossy encode and the slow part — roughly 2 minutes for 40 minutes of 720p,
+cached next to the source and reused until it changes. It is on by default because two files at one
+rate is the only arrangement verified on screen; see below for the reasoning and how to skip it.
 
 **Do not skip the verify step.** Every sync bug this pipeline has ever had was invisible in the
 XML and only showed up twenty minutes into a Resolve import. `verdict: clean` is the gate.
@@ -227,9 +231,10 @@ only show up as drift after a twenty-minute import.
 
 ### Why frame rates must be *stated* exactly
 
-Two clips do not need the same frame rate. They need to **state** their rates exactly. 60 against
-30 is fine — it is a clean 2:1. 59.94 against 30 is not, and that is a difference in metadata, not
-in footage.
+Two clips do not need the same frame rate in principle — 60 against 30 is a clean 2:1. What they
+must do is **state** their rates exactly: 59.94 against 30 is not clean, and that is a difference
+in metadata, not in footage. In practice the exporter still conforms a differing-rate overlay to
+the timeline, because only the one-rate arrangement has been verified on screen — see below.
 
 **This is the bug that made a facecam look progressively late, and it is worth understanding
 because no amount of correct arithmetic in the timeline fixes it.** OBS writes MP4s on a 16000-tick
@@ -269,12 +274,26 @@ ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate,time_ba
 even though it equals 60.0000 — it is the container admitting it could not write the rate exactly.
 `verify_fcpxml.py` reports the same thing as `read_as` and says so in plain language.
 
-### If you actually need one rate for both
+### Why a differing-rate overlay is re-encoded by default
 
-`--overlay-conform` re-encodes the overlay to the timeline's rate, each frame duplicated across the
-two slots it now occupies. **Not needed for sync** — exact grids at 60 and 30 stay locked on their
-own. Reach for it only if something downstream insists on a single rate, because it costs a lossy
-encode (~2 min for 40 minutes of 720p) where the default costs seconds and no quality at all.
+When the overlay's rate is not the timeline's, it is re-encoded to match — each frame duplicated
+across the two slots it now occupies. On by default, and it costs a lossy encode (~2 min for 40
+minutes of 720p), so it is worth being straight about why.
+
+Exact frame grids fix the **metadata**, and that is what actually caused the drift described above.
+What they cannot fix is how the NLE conforms a clip whose rate is not the timeline's, because an
+FCPXML has no way to state it. Two files at one rate is the only arrangement **verified end to end
+by a human watching the result**. A 30fps overlay on a 60fps timeline is exact arithmetic and
+*should* hold — every check here passes on it — but that has never been confirmed on screen, and
+Resolve's conform behaviour is precisely what made this hard to find in the first place.
+
+So the default is the tested arrangement rather than the elegant one. On a picture-in-picture
+scaled to a quarter of frame, the extra generation is invisible; a drift you find twenty minutes
+into an import is not.
+
+`--no-overlay-conform` takes the lossless path instead: seconds instead of minutes, no quality
+cost, and the conform left to the NLE. Reasonable if you will check the result — and if you do,
+say whether it held, because that is the one piece of evidence this recommendation is missing.
 
 The conform is verified rather than assumed: frames are pulled from the original and the copy at
 the same timestamps and compared against deliberately misaligned ones, and a conform that moved the
