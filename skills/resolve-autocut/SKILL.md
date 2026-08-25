@@ -1,7 +1,7 @@
 ---
 name: resolve-autocut
 description: "Auto-edit gaming footage with DaVinci Resolve — kid-safe guardian pass (bleeps/PII), two-track gaming cuts, cold-open hooks, captioned Shorts, thumbnails, QC, and an unattended watch-folder loop"
-version: 0.3.0
+version: 0.4.0
 requiredTools:
   - skill_run_script
 tags:
@@ -136,6 +136,43 @@ steps. The ffmpeg steps (analyze, captions, shorts, thumbnails, QC, normalize) w
   → in Resolve, **File > Import > Timeline**. The cuts and both tracks come in ready at the overlay's
   scale; Resolve ignores FCPXML transform *position* on import, so the overlay lands **centered** — set
   its Transform position once, then Paste Attributes (Transform) to the other overlay clips. Then render.
+
+### Finding the parts a recording got wrong
+
+```
+scripts/qc.py <video>
+```
+
+Black frames, frozen frames, dead audio — and **dropped frames**, which is the one you cannot
+see coming. A capture that could not keep up (a busy machine, an unresponsive app) writes the
+previous frame again rather than skipping a slot, so the container stays flawless constant-rate
+while the picture stops moving. Every timing check passes and the video still judders, in
+patches, usually not the whole recording.
+
+A duplicated frame is **bit-identical** to the one before it. A person merely sitting still never
+is — sensor noise guarantees two genuine captures differ — and that is the whole discriminator.
+The report gives a share of the recording, the seconds of frozen picture, and the windows worth
+scrubbing to:
+
+```json
+"dropped_frames": {
+  "frames": 73813, "duplicated": 3417, "share": 0.0463, "seconds_lost": 113.9,
+  "windows": [{"start": 165.0, "end": 180.0, "share": 0.311, "frames": 141}, …]
+}
+```
+
+It decodes every frame, which is the slow part of a QC pass — about 25 seconds for 40 minutes of
+720p30. `--no-dropped-frames` skips it. `--dropped-window` and `--dropped-flag` set how coarsely
+windows are reported and how bad one has to be to appear.
+
+**What it will not catch:** frames that are all unique but were *captured* unevenly and stamped
+onto a regular grid — motion that judders without repeating. That needs a motion-smoothness
+measure, which is far more expensive and much easier to get wrong, so it is not attempted here.
+
+**Cheaper checks that do not work**, in case they look tempting: frame timestamps show nothing
+(the stream is perfect CFR); encoded frame size misses stalls that land inside busy motion, where
+duplicates hide among large frames; and `mpdecimate` over-reports badly, because it drops frames
+that merely *look* alike — a still subject reads as a total freeze.
 
 ### Combining two videos on one timeline
 
