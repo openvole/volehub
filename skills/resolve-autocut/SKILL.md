@@ -1,7 +1,7 @@
 ---
 name: resolve-autocut
 description: "Auto-edit gaming footage with DaVinci Resolve — kid-safe guardian pass (bleeps/PII), two-track gaming cuts, cold-open hooks, captioned Shorts, thumbnails, QC, and an unattended watch-folder loop"
-version: 0.5.0
+version: 0.6.0
 requiredTools:
   - skill_run_script
 tags:
@@ -173,6 +173,46 @@ measure, which is far more expensive and much easier to get wrong, so it is not 
 (the stream is perfect CFR); encoded frame size misses stalls that land inside busy motion, where
 duplicates hide among large frames; and `mpdecimate` over-reports badly, because it drops frames
 that merely *look* alike — a still subject reads as a total freeze.
+
+### Dropping the overlay where the camera stalled
+
+```
+scripts/trim_overlay.py --xml timeline.fcpxml [--min-fps 22] [--out trimmed.fcpxml]
+```
+
+Reads a two-track timeline, finds the stretches where the overlay capture was not keeping up, and
+removes the overlay from every split those stretches touch. The split keeps its gameplay — full
+frame, no picture-in-picture — and the cut itself is untouched. **The input timeline is never
+modified**; a new file is written.
+
+**It does not look for frozen runs, because there are none to find.** A stalling capture misses one
+frame slot at a time and repeats the previous picture to fill it. Measured on a real 40-minute
+facecam: 3,417 repeated frames in 3,409 separate runs, median run length **one frame**, never longer
+than three. Cutting those individually would strobe the picture in and out over a thousand times.
+What a viewer notices is the *rate* collapsing for a stretch — whole seconds delivering 18 of 30
+frames — so that is what is measured: effective frame rate over a sliding second.
+
+`--min-fps` is the dial and it has a cliff. On that same footage:
+
+| `--min-fps` | stalled moments | splits losing the overlay |
+|---|---|---|
+| 24 | 22 | 47 of 337 (297s) |
+| 22 | 12 | 34 of 337 (225s) — the default |
+| 20 | 3 | 3 of 337 (42s) |
+
+Start at 22, look at the result, and tighten to 20 if too much of the face goes missing. Re-running
+against the same input is free — it is only ever read.
+
+**Point it at the capture, never at a copy** — and it enforces this for you. A re-encoded file
+cannot be judged: compression perturbs a repeated frame just enough to break the byte-for-byte match
+the measure rests on. On a real pair the capture showed **4.6% repeated frames and its conformed
+copy showed 0.6%** — not a small error, the finding inverted. Since the exporter conforms
+differing-rate overlays by default, the timeline's own overlay is usually the wrong file to look at,
+so any derived name (`.conform60`, `.exact30`) is walked back to the original automatically.
+`--overlay-source` is optional and gets the same treatment.
+
+The result reports the moments it found, which splits lost their overlay, and how many seconds of
+face remain — check it before importing, and run `verify_fcpxml.py` on the output as usual.
 
 ### Combining two videos on one timeline
 
